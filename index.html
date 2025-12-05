@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Neon Black Rilke + Image World</title>
+  <style>
+    @font-face {
+      font-family: 'MyCustomFont';
+      src: url('https://cdn.glitch.global/f8cdfd10-c160-4a88-8949-de2609972f64/mplus-1m-regular.ttf?v=1748566013561') format('truetype');
+      font-weight: normal;
+      font-style: normal;
+    }
+
+    :root {
+      --main-font: 'MyCustomFont', monospace;
+    }
+    
+    body {
+      margin: 0;
+      padding: 0;
+      height: 100vh;
+      overflow: hidden;
+      background-color: white;
+      position: relative;
+      
+    }
+    .image {
+      position: absolute;
+      max-width: 400px;
+      height: auto;
+      opacity: 0.8;
+      transition: transform 0.3s ease-in-out;
+      pointer-events: none;
+    }
+    #story {
+      position: absolute;
+      top: 200px;
+      left: 360px;
+      color: white;
+      padding: 10px;
+      border-radius: 5px;
+      max-width: 300px;
+      font-family: var(--main-font);
+    }
+    .next-button {
+      position: absolute;
+      bottom: 20px;
+      right: 20px;
+      background-color: transparent;
+      border: none;
+      cursor: pointer;
+      display: inline-block;
+      transition: transform 0.3s;
+    }
+    .next-button::after {
+      content: '';
+      display: block;
+      width: 20px;
+      height: 20px;
+      border-top: 3px solid #000;
+      border-right: 3px solid #000;
+      transform: rotate(45deg);
+      margin-top: 4px;
+    }
+    .next-button:hover {
+      transform: translateX(5px);
+    }
+    .previous-button {
+      position: fixed;
+      bottom: 20px;
+      left: 20px;
+      background-color: transparent;
+      border: none;
+      cursor: pointer;
+      width: 50px;
+      height: 50px;
+      transition: transform 0.3s ease;
+      z-index: 9999;
+    }
+    .previous-button::after {
+      content: '';
+      display: block;
+      width: 20px;
+      height: 20px;
+      border-top: 3px solid #000;
+      border-left: 3px solid #000;
+      transform: rotate(-45deg);
+    }
+    .previous-button:hover {
+      transform: translateX(-5px);
+    }
+    canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      z-index: -1;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Images -->
+  <img src="https://cdn.glitch.global/a784ab72-6ac1-4f2c-a784-d4b61948a97c/IMG_7876.jpg?v=1742681055178" class="image" alt="Image 1">
+  <img src="https://cdn.glitch.global/a784ab72-6ac1-4f2c-a784-d4b61948a97c/IMG_7876.jpg?v=1742681055178" class="image" alt="Image 2">
+  <img src="https://cdn.glitch.global/a784ab72-6ac1-4f2c-a784-d4b61948a97c/IMG_7876.jpg?v=1742681055178" class="image" alt="Image 3">
+
+  <!-- Story Text -->
+  <div id="story"></div>
+
+  <!-- Previous and Next Buttons -->
+  <a href="https://post-family-filip.glitch.me/">
+    <button class="previous-button"></button>
+  </a>
+  <a href="https://post-family-ida-and-samuel.glitch.me/" class="next-button"></a>
+
+  <!-- p5.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.6.0/p5.min.js"></script>
+  <script>
+    let cols, rows;
+    let spacing = 35;
+
+    let storyGraphics;
+    let maskGraphics;
+
+    let storyFragments = [
+      "She had spent years rearranging the pieces of herself. Until one by one, they started dissapearing.",
+      "She wondered if the reflection in the mirror would ever match the image that never really existed.",
+      "With each new encounter, they found themslef shedding a layer. With each layer shed, they felt more free.",
+      "She often thought she was happy when someone would smile at her.",
+      "In her dreams, she couldn’t hurt anyone, but felt incredibly strong.",
+      "He often caught himself in quiet moments, asking whether...",
+      "The life she played was inherited. She would wake up every day on the other side of the mirror. Her reflections would be multiplied until she passed through. With every year she inherited one more life.",
+      "They claimed to be a family but had no shared memories. Each night, they sat together and invented new ones: camping trips to vanished lakes, birthdays in cities that don’t exist. Eventually, they stopped pretending and began to remember these things as true."
+    ];
+    let revealedFragments = new Array(storyFragments.length).fill(false);
+
+    function setup() {
+      createCanvas(windowWidth, windowHeight);
+      cols = int(width / spacing);
+      rows = int(height / spacing);
+      strokeWeight(1.5);
+
+      storyGraphics = createGraphics(width, height);
+      storyGraphics.background(0);
+      storyGraphics.textSize(32);
+      storyGraphics.fill(30);
+      storyGraphics.textAlign(CENTER, CENTER);
+      storyGraphics.text("", width / 2, height / 2);
+
+      maskGraphics = createGraphics(width, height);
+      maskGraphics.clear();
+    }
+
+    function draw() {
+      clear();
+      let t = millis() * 0.001;
+
+      noFill();
+      for (let i = 0; i < cols; i++) {
+        for (let j = 0; j < rows; j++) {
+          let x = i * spacing;
+          let y = j * spacing;
+
+          let noiseOffset = noise(i * 0.2, j * 0.2, t) * TWO_PI;
+          let meltX = cos(noiseOffset + t) * 18;
+          let meltY = sin(noiseOffset + t) * 18;
+
+          stroke(0, 150);
+
+          if (i < cols - 1) {
+            let nx = (i + 1) * spacing;
+            let nNoiseOffset = noise((i + 1) * 0.3, j * 0.3, t) * TWO_PI;
+            let nMeltX = cos(nNoiseOffset + t) * 18;
+            let nMeltY = sin(nNoiseOffset + t) * 18;
+            line(x + meltX, y + meltY, nx + nMeltX, y + nMeltY);
+          }
+
+          if (j < rows - 1) {
+            let ny = (j + 1) * spacing;
+            let nNoiseOffset = noise(i * 0.3, (j + 1) * 0.3, t) * TWO_PI;
+            let nMeltX = cos(nNoiseOffset + t) * 18;
+            let nMeltY = sin(nNoiseOffset + t) * 18;
+            line(x + meltX, y + meltY, x + nMeltX, ny + nMeltY);
+          }
+        }
+      }
+
+      // Reveal mask
+      maskGraphics.noStroke();
+      maskGraphics.fill(255, 15 );
+      maskGraphics.ellipse(mouseX, mouseY, 100, 100);
+
+      let maskedStory = storyGraphics.get();
+      maskedStory.mask(maskGraphics.get());
+      image(maskedStory, 0, 0);
+
+      // Check proximity and reveal story fragments
+      for (let i = 0; i < storyFragments.length; i++) {
+        let angle = (TWO_PI / storyFragments.length) * i;
+        let x = width / 2 + cos(angle) * 300;
+        let y = height / 2 + sin(angle) * 300;
+
+        if (dist(mouseX, mouseY, x, y) < 100 && !revealedFragments[i]) {
+          revealedFragments[i] = true;
+          updateStoryDisplay();
+        }
+      }
+    }
+
+    function updateStoryDisplay() {
+      const storyDiv = document.getElementById('story');
+      storyDiv.innerHTML = '';
+      storyFragments.forEach((fragment, index) => {
+        const span = document.createElement('span');
+        span.textContent = revealedFragments[index] ? fragment + " " : "";
+        storyDiv.appendChild(span);
+      });
+    }
+
+    // Position images randomly
+    const images = document.querySelectorAll('.image');
+    function randomPosition() {
+      images.forEach(image => {
+        const randomX = Math.random() * window.innerWidth;
+        const randomY = Math.random() * window.innerHeight;
+        image.style.left = `${randomX}px`;
+        image.style.top = `${randomY}px`;
+      });
+    }
+
+    window.onload = () => {
+      randomPosition();
+      updateStoryDisplay();
+    };
+
+    images.forEach(image => {
+      image.addEventListener('mouseover', () => {
+        image.style.transform = 'scale(1.1)';
+      });
+      image.addEventListener('mouseout', () => {
+        image.style.transform = 'scale(1)';
+      });
+    });
+  </script>
+</body>
+</html>
